@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121720">
-<meta name="generator" content="Comprendre & Retenir 0.12">
+<meta name="generator" content="Comprendre & Retenir 0.15">
 <title>Comprendre &amp; Retenir</title>
 <script type="application/json" id="cr-eleve">null</script>
 <script>
@@ -594,6 +594,40 @@
      n'y avait plus le contraste minimal (axe-core, écran Réviser avec des cartes dues) → texte de la couleur du texte. */
   .onglet[aria-current="page"] .pastille:not(.vide){color:var(--text);}
   @media print{.schema img{max-height:8cm;width:auto;max-width:100%;border:0;}.schema-image{cursor:auto;}}
+  /* 0.13 : un groupe de choix (pastilles radio) présenté comme un champ ; les lignes d'un menu déroulant
+     aux couleurs du thème, là où le navigateur dessine la liste lui-même. */
+  fieldset.champ{border:0;padding:0;min-width:0;}
+  fieldset.champ > legend{font-weight:600;font-size:14px;margin-bottom:4px;padding:0;}
+  fieldset.champ .choix{margin:0;}
+  fieldset.champ small{display:block;color:var(--text-muted);font-size:13px;margin-top:6px;}
+  select option,select optgroup{background-color:var(--bg-panel);color:var(--text);}
+  /* 0.14 : le menu à choix (choix-liste) : un bouton comme les champs ; sa liste, aux couleurs du thème,
+     s'ouvre dans la page (dessous, ou dessus faute de place). */
+  .choix-liste{position:relative;display:block;min-width:0;}
+  .choix-bouton{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:10px 12px;margin:0;
+       background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;text-align:left;cursor:pointer;font-weight:400;line-height:1.35;}
+  .choix-bouton:hover{border-color:var(--text-dim);}
+  .choix-bouton:focus,.choix-liste.ouvert .choix-bouton{border-color:var(--accent);}
+  .choix-texte{min-width:0;}
+  .choix-texte.vide{color:var(--text-muted);}
+  .choix-chevron{flex:0 0 auto;color:var(--text-muted);transition:transform .15s;}
+  .choix-liste.ouvert .choix-chevron{transform:rotate(180deg);}
+  .choix-options{position:absolute;left:0;top:calc(100% + 4px);z-index:40;min-width:100%;width:max-content;max-width:min(440px, calc(100vw - 16px));
+       max-height:min(320px, 60vh);overflow-y:auto;overscroll-behavior:contain;background:var(--bg-panel);color:var(--text);
+       border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:4px;font-size:15px;font-weight:400;line-height:1.35;text-align:left;}
+  .choix-options.haut{top:auto;bottom:calc(100% + 4px);}
+  .choix-option{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px 8px 8px;border-radius:8px;cursor:pointer;}
+  .choix-option.actif{background:var(--bg-hover);}
+  .choix-option[aria-selected="true"]{color:var(--accent-text);font-weight:600;}
+  .choix-coche{flex:0 0 16px;width:16px;}
+  .choix-titre{padding:10px 12px 4px 32px;font-size:13px;font-weight:700;color:var(--text-muted);}
+  .choix-option + .choix-groupe,.choix-groupe + .choix-groupe{border-top:1px solid var(--border-soft);margin-top:4px;}
+  .champ-ligne .choix-liste{display:inline-block;flex:0 1 auto;max-width:100%;}
+  .champ-ligne .choix-bouton{width:auto;max-width:100%;}
+  .recherche-images .choix-liste{flex:1 1 150px;}
+  .lecteur .choix-liste{display:inline-block;}
+  .lecteur .choix-bouton{width:auto;min-height:36px;padding:4px 10px;font-size:14px;}
+  @media (forced-colors:active){ .choix-option.actif{outline:2px solid Highlight;outline-offset:-2px;} }
 </style>
 </head>
 <body>
@@ -738,7 +772,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="rangee">
           <button class="btn" type="button" @click="aller('#/generer')">Créer avec une IA</button>
           <button class="btn" type="button" @click="nouveauSujet">Nouveau sujet</button>
-          <label class="btn" style="position:relative">Reprendre une sauvegarde<input type="file" accept=".json,.zip,application/json,application/zip" @change="lireSauvegarde" class="sr"></label>
+          <label class="btn" style="position:relative">Reprendre une sauvegarde<input type="file" accept=".json,.zip,.txt,application/json,application/zip,text/plain" @change="lireSauvegarde" class="sr"></label>
         </div>
         <p class="dim liens-guide"><button class="btn lien" type="button" @click="lancerVisite">Visite guidée de l’écran</button><button class="btn lien" type="button" @click="aller('#/decouvrir')">Tout ce que vous pouvez faire</button><button class="btn lien" type="button" @click="aller('#/aide')">La méthode et ses sources</button></p>
       </div>
@@ -780,7 +814,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="outils-liste" v-if="d.sujets.length > 1">
           <label class="champ" v-if="d.sujets.length > 3"><span class="sr">Filtrer vos sujets</span><input type="search" v-model="recherche" spellcheck="false" placeholder="Filtrer : sujet, concept, mot clé…"></label>
           <div class="rangee">
-            <label class="champ-ligne"><span>Trier</span><select v-model="d.reglages.tri" @change="enregistrer"><option v-for="(t, k) in TRIS" :key="k" :value="k">{{ t }}</option></select></label>
+            <div class="champ-ligne"><span id="etq-tri">Trier</span><choix-liste etiquette="etq-tri" v-model="d.reglages.tri" :options="TRIS" @change="enregistrer"></choix-liste></div>
             <div class="filtres" role="group" aria-label="Afficher" v-if="filtres.length > 1">
               <button type="button" class="filtre" v-for="f in filtres" :key="f.cle" :aria-pressed="filtre === f.cle ? 'true' : 'false'" @click="filtre = f.cle">{{ f.libelle }}</button>
             </div>
@@ -860,7 +894,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
       <p class="etiquettes" v-if="sujet.etiquettes.length"><span class="etiquette-sujet" v-for="e in sujet.etiquettes" :key="e">#{{ e }}</span></p>
       <p class="dim" v-if="!duesSujet(sujet) && echeance">{{ echeanceTexte(echeance) }}</p>
-      <label class="champ-ligne" style="margin-bottom:12px" v-if="sujet.concepts.length > 2"><span>Trier</span><select v-model="d.reglages.triConcepts" @change="enregistrer"><option v-for="(t, k) in TRIS_CONCEPTS" :key="k" :value="k">{{ t }}</option></select></label>
+      <div class="champ-ligne" style="margin-bottom:12px" v-if="sujet.concepts.length > 2"><span id="etq-tri-concepts">Trier</span><choix-liste etiquette="etq-tri-concepts" v-model="d.reglages.triConcepts" :options="TRIS_CONCEPTS" @change="enregistrer"></choix-liste></div>
       <p class="dim" v-if="!sujet.concepts.length">{{ lectureSeule ? 'Ce sujet ne contient encore aucun concept.' : 'Aucun concept pour l’instant. Ajoutez-en un, ou complétez le sujet avec une IA.' }}</p>
       <ol style="list-style:none;padding:0;margin:0">
         <li class="carte" v-for="c in conceptsAffiches" :key="c.id">
@@ -1249,7 +1283,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="carte">
         <h2 style="font-size:18px">1. Le sujet</h2>
         <label class="champ"><span>Sujet</span><input type="text" :spellcheck="d.reglages.correcteur" lang="fr" v-model="gen.sujet" placeholder="Ex. : la photosynthèse, l’inflation, les lois de Newton"></label>
-        <label class="champ"><span>Pour qui ?</span><select v-model="gen.public"><option v-for="(t, k) in PUBLICS" :key="k" :value="k">{{ t.charAt(0).toUpperCase() + t.slice(1) }}</option></select></label>
+        <fieldset class="champ" id="gen-public"><legend>Pour qui ?</legend><div class="choix"><label v-for="(t, k) in PUBLICS_COURTS" :key="k" :class="{ coche: gen.public === k }"><input type="radio" name="gen-public" :value="k" v-model="gen.public"> {{ t }}</label></div><small>L’IA écrira pour {{ PUBLICS[gen.public] || PUBLICS.lycee }}.</small></fieldset>
         <label class="case"><input type="checkbox" v-model="gen.laisserIA"><span>Laisser l’IA décider du nombre de concepts et de mots clés, selon le sujet et le public (recommandé)</span></label>
         <div class="rangee" style="align-items:flex-start" v-if="!gen.laisserIA">
           <label class="champ" style="flex:1 1 160px"><span>Concepts (au plus)</span><input type="number" min="2" max="15" v-model.number="gen.nbConcepts"></label>
@@ -1275,7 +1309,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <label class="btn" style="position:relative">Ouvrir un fichier…<input type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.ods,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet,application/vnd.ms-excel" @change="lireFichierImport" class="sr"></label>
         </div>
         <p class="dim" style="margin-top:8px">Ou un fichier : tableur (.xlsx, .ods), CSV ou texte, par exemple celui que l’IA propose de télécharger, ou un sujet exporté puis retouché.</p>
-        <label class="champ" v-if="importFeuilles.length > 1"><span>Feuille du classeur « {{ importFichier }} »</span><select v-model.number="importFeuille" @change="analyserFeuille"><option v-for="(f, i) in importFeuilles" :key="i" :value="i">{{ f.nom }} ({{ nb(Math.max(0, f.rangs.length - 1), 'ligne') }})</option></select></label>
+        <div class="champ" v-if="importFeuilles.length > 1"><span id="etq-feuille">Feuille du classeur « {{ importFichier }} »</span><choix-liste etiquette="etq-feuille" v-model="importFeuille" :options="choixFeuilles" @change="analyserFeuille"></choix-liste></div>
         <p class="dim" v-else-if="importFichier && importFeuilles.length" role="status">Classeur « {{ importFichier }} » lu.</p>
         <template v-if="importAnalyse">
           <div class="bandeau" :class="importAnalyse.concepts.length ? 'info' : 'erreur'" style="margin-top:12px" role="status">
@@ -1290,7 +1324,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               <tbody><tr v-for="c in importAnalyse.concepts" :key="c.id"><td>{{ c.titre }}</td><td>{{ motsTexte(c) }}</td><td>{{ c.pretest.q ? 'oui' : '—' }}</td><td>{{ c.transfert.q ? 'oui' : '—' }}</td><td v-if="nbSchemasImport()">{{ c.schemas.length ? nb(c.schemas.length, 'schéma') : '—' }}</td></tr></tbody></table>
           </div>
           <template v-if="importAnalyse.concepts.length">
-            <label class="champ" style="margin-top:12px"><span>Ranger dans</span><select v-model="importCible"><option value="nouveau">Un nouveau sujet</option><option v-for="s in d.sujets" :key="s.id" :value="s.id">{{ s.titre }}</option></select></label>
+            <div class="champ" style="margin-top:12px"><span id="etq-cible">Ranger dans</span><choix-liste etiquette="etq-cible" v-model="importCible" :options="choixCible"></choix-liste></div>
             <label class="champ" v-if="importCible === 'nouveau'"><span>Titre du nouveau sujet</span><input type="text" :spellcheck="d.reglages.correcteur" lang="fr" v-model="importTitre" :placeholder="gen.sujet || 'Sujet importé'"></label>
             <button class="btn primaire" type="button" @click="importer">Importer</button>
           </template>
@@ -1325,9 +1359,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             <div class="carte" id="reg-voix" v-if="voixDispo">
               <div class="tete-carte"><h2>Lecture à voix haute</h2><bouton-aide cle="voix" sujet="Lecture à voix haute"></bouton-aide></div>
               <div class="aide-texte" id="aide-voix" v-show="aides.voix">Les boutons « Écouter » lisent les explications, les questions et les réponses avec les voix installées sur l’appareil. Pendant une lecture, une barre en bas de l’écran permet de mettre en pause, de passer une phrase, d’arrêter, et de régler le volume et la vitesse.</div>
-              <label class="champ" v-if="voix.length"><span>Voix</span><select v-model="d.reglages.voix" @change="enregistrer"><option value="">Voix française par défaut</option><option v-for="v in voix" :key="v.nom" :value="v.nom">{{ v.nom }} ({{ v.lang }})</option></select></label>
+              <div class="champ" v-if="voix.length"><span id="etq-voix">Voix</span><choix-liste etiquette="etq-voix" v-model="d.reglages.voix" :options="choixVoix" @change="enregistrer"></choix-liste></div>
               <p class="dim" v-else>Aucune voix française n’est installée sur cet appareil : la voix par défaut du système sera utilisée.</p>
-              <label class="champ"><span>Vitesse</span><select v-model.number="d.reglages.vitesse" @change="enregistrer"><option :value="0.75">Lente</option><option :value="0.9">Posée</option><option :value="1">Normale</option><option :value="1.15">Rapide</option></select></label>
+              <div class="champ"><span id="etq-vitesse">Vitesse</span><choix-liste etiquette="etq-vitesse" v-model="d.reglages.vitesse" :options="VITESSES" @change="enregistrer"></choix-liste></div>
               <label class="champ"><span>Volume : {{ Math.round(d.reglages.volume * 100) }}&nbsp;%</span><input type="range" min="0" max="1" step="0.1" v-model.number="d.reglages.volume" @change="reglageLecture"></label>
               <button class="btn" type="button" @click="ecouter('Bonjour. Voici la voix qui lira vos explications. Vous pouvez la mettre en pause, passer une phrase ou l’arrêter avec la barre en bas de l’écran.')">Tester</button>
             </div>
@@ -1373,11 +1407,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               <div class="aide-texte" id="aide-sauvegarde" v-show="aides.sauvegarde">
                 <p class="muted" v-if="lectureSeule">Votre progression ne vit que dans ce navigateur, sur cet appareil. Enregistrée dans un fichier, elle est à l’abri, et se reprend sur un autre appareil avec ce même fichier de révision.</p>
                 <p class="muted" v-else>Vos données ne vivent que dans ce navigateur, sur cet appareil. La sauvegarde est un fichier que vous gardez où vous voulez, et que vous pouvez reprendre ailleurs : « Ajouter » la joint à vos sujets, « Remplacer » reprend tout à l’identique.</p>
+                <p class="muted">« Enregistrer dans… » l’envoie directement où vous voulez, sans compte à relier : Google Drive (dans le menu de partage, sur téléphone), un autre nuage, ou un dossier de l’ordinateur (celui de Google Drive pour ordinateur, par exemple). Pour la reprendre, « Reprendre » ouvre aussi votre Drive. Rien ne se synchronise tout seul : enregistrez de temps en temps.</p>
               </div>
               <p class="etat-reglage">{{ d.reglages.derniereSauvegarde ? 'Dernière sauvegarde : ' + dateTexte(d.reglages.derniereSauvegarde) + '.' : 'Aucune sauvegarde pour l’instant.' }}</p>
               <div class="rangee">
                 <button class="btn primaire" type="button" @click="exporter">{{ lectureSeule ? 'Enregistrer ma progression' : 'Enregistrer une sauvegarde' }}</button>
-                <label class="btn" style="position:relative">{{ lectureSeule ? 'Reprendre ma progression' : 'Reprendre une sauvegarde' }}<input type="file" accept=".json,.zip,application/json,application/zip" @change="lireSauvegarde" class="sr"></label>
+                <button class="btn" type="button" @click="exporter({ format: 'json', ids: null, dans: true })">Enregistrer dans…</button>
+                <label class="btn" style="position:relative">{{ lectureSeule ? 'Reprendre ma progression' : 'Reprendre une sauvegarde' }}<input type="file" accept=".json,.zip,.txt,application/json,application/zip,text/plain" @change="lireSauvegarde" class="sr"></label>
               </div>
               <div class="rangee" style="margin-top:6px" v-if="!lectureSeule">
                 <button class="btn lien" type="button" @click="ouvrirChoixSauvegarde(null)">Plus de choix : archive .zip, certains sujets…</button>
@@ -1765,7 +1801,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <label class="libelle-recherche" for="rq-images">Chercher une image libre en ligne</label>
           <div class="rangee">
             <input id="rq-images" type="search" v-model="fenetre.rq" maxlength="100" lang="fr" :spellcheck="d.reglages.correcteur">
-            <select v-model="fenetre.service" aria-label="Banque d’images"><option v-for="(s, k) in RECHERCHE" :key="k" :value="k">{{ s.nom }}</option></select>
+            <choix-liste nom="Banque d’images" v-model="fenetre.service" :options="choixRecherche"></choix-liste>
             <button class="btn" type="submit" :disabled="fenetre.occupe">Chercher</button>
           </div>
           <small class="dim">Seuls les mots tapés sont envoyés à {{ RECHERCHE[fenetre.service].nom }}. Ses images sont libres ; leur auteur et leur licence vont dans le crédit.</small>
@@ -1829,7 +1865,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               </div>
             </div>
           </fieldset>
-          <label class="champ"><span>Rythme</span><select id="serie-plan" v-model="fenetre.serie" @change="fenetre.serieAuto = false"><option v-for="k in seriesPlan" :key="k" :value="k">{{ SERIES[k].titre }}</option></select><small>{{ SERIES[fenetre.serie] ? SERIES[fenetre.serie].texte : '' }}</small></label>
+          <div class="champ"><span id="etq-rythme">Rythme</span><choix-liste id="serie-plan" etiquette="etq-rythme" v-model="fenetre.serie" :options="choixSeries" @change="fenetre.serieAuto = false"></choix-liste><small>{{ SERIES[fenetre.serie] ? SERIES[fenetre.serie].texte : '' }}</small></div>
           <label class="champ" v-if="fenetre.serie === 'perso'"><span>{{ fenetre.mode === 'avant' ? 'Combien de jours avant la date' : 'Combien de jours après le cours' }}</span><input type="text" id="jours-plan" v-model="fenetre.joursTexte" inputmode="numeric" :placeholder="fenetre.mode === 'avant' ? 'Ex. : 10, 5, 2, 1' : 'Ex. : 1, 3, 7, 21'"><small>Des nombres de 1 à 365, séparés par des virgules.</small></label>
           <p class="apercu-plan" role="status" v-if="apercuPlan"><span v-for="(m, i) in morceauxJ(apercuPlan.texte)" :key="i" :class="{ insecable: i % 2 === 1 }">{{ m }}</span></p>
           <label class="champ"><span>Heure des rappels dans l’agenda</span><input type="time" v-model="fenetre.heure"></label>
@@ -1842,12 +1878,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <template v-else-if="fenetre.type === 'seance'">
         <h2 id="titre-fenetre">Séance sur mesure</h2>
         <form @submit.prevent="lancerSeance">
-          <label class="champ"><span>Quoi</span><select id="portee-seance" v-model="fenetre.s.portee">
-            <option value="tous">Tous les sujets</option>
-            <option value="favoris" v-if="nbFavoris">★ Les favoris</option>
-            <optgroup label="Un sujet" v-if="d.sujets.length > 1"><option v-for="s in d.sujets" :key="s.id" :value="'sujet:' + s.id">{{ s.titre }}</option></optgroup>
-            <optgroup label="Un plan" v-if="plansEnCours.length"><option v-for="x in plansEnCours" :key="x.p.id" :value="'plan:' + x.p.id">{{ x.p.nom }}</option></optgroup>
-          </select></label>
+          <div class="champ"><span id="etq-portee">Quoi</span><choix-liste id="portee-seance" etiquette="etq-portee" v-model="fenetre.s.portee" :options="choixPortee"></choix-liste></div>
           <fieldset class="groupe"><legend>Quelles cartes</legend>
             <label class="case" v-for="(l, k) in QUELLES_SEANCE" :key="k"><input type="radio" name="quelles-seance" :value="k" v-model="fenetre.s.quelles"><span>{{ l }}</span></label>
           </fieldset>
@@ -1885,7 +1916,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               <strong>{{ y.titre || 'Schéma ' + y.n }}</strong>
               <p class="dim" v-if="y.refus">Écarté : {{ y.refus }}.</p>
               <template v-else>
-                <label class="champ" v-if="!fenetre.conceptId"><span>Concept</span><select :id="'concept-schema-' + y.n" v-model="y.conceptId" @change="y.garder = !!y.conceptId"><option value="">Aucun : ne pas l’ajouter</option><option v-for="c in conceptsFenetreSchemas()" :key="c.id" :value="c.id">{{ c.titre }}</option></select></label>
+                <div class="champ" v-if="!fenetre.conceptId"><span :id="'etq-concept-schema-' + y.n">Concept</span><choix-liste :id="'concept-schema-' + y.n" :etiquette="'etq-concept-schema-' + y.n" v-model="y.conceptId" :options="choixConceptsSchemas" @change="y.garder = !!y.conceptId"></choix-liste></div>
                 <p class="dim petit-texte" v-if="!fenetre.conceptId && !y.conceptId && y.ref">L’IA l’a destiné à « {{ y.ref }} », qui n’est pas un concept de ce sujet : choisissez-en un, ou laissez-le de côté.</p>
                 <label class="case"><input type="checkbox" :id="'garder-schema-' + y.n" v-model="y.garder" :disabled="!y.conceptId"><span>Ajouter ce schéma</span></label>
                 <p class="dim petit-texte" v-if="y.conceptId">{{ texteLegendesTrouve(y) }}</p>
@@ -1947,7 +1978,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <div class="liste-sujets-choix"><label class="case" v-for="s in d.sujets" :key="s.id"><input type="checkbox" v-model="fenetre.choix[s.id]"><span>{{ s.titre }}</span></label></div>
         </fieldset>
         <p class="dim" v-if="nbChoisis() && nbChoisis() < d.sujets.length">Sauvegarde partielle : ces sujets, leur progression et vos réglages. Elle se reprend de préférence avec « Ajouter à mes sujets ».</p>
-        <div class="rangee" style="justify-content:flex-end"><button class="btn" type="button" @click="fenetre = null">Annuler</button><button class="btn primaire" type="button" :disabled="d.sujets.length > 0 && !nbChoisis()" @click="exporterChoix">Enregistrer</button></div>
+        <div class="rangee" style="justify-content:flex-end"><button class="btn" type="button" @click="fenetre = null">Annuler</button><button class="btn" type="button" :disabled="d.sujets.length > 0 && !nbChoisis()" @click="exporterChoix(true)">Enregistrer dans…</button><button class="btn primaire" type="button" :disabled="d.sujets.length > 0 && !nbChoisis()" @click="exporterChoix(false)">Enregistrer</button></div>
+      </template>
+
+      <!-- 0.15 : « Enregistrer dans… » : Google Drive ou ailleurs, sans compte ni synchronisation -->
+      <template v-else-if="fenetre.type === 'enregistrer-dans'">
+        <h2 id="titre-fenetre">Enregistrer dans…</h2>
+        <p>Le fichier <strong>{{ fenetre.nom }}</strong> est prêt ({{ tailleTexte(fenetre.fichier.size) }}).</p>
+        <p v-if="fenetre.moyen === 'partage'">Touchez « Envoyer… », puis choisissez <strong>Drive</strong> dans la liste. Sur iPhone ou iPad : « Enregistrer dans Fichiers », puis Google Drive. Un autre nuage, ou un courriel à vous-même, conviennent aussi.</p>
+        <p class="dim" v-if="fenetre.moyen === 'partage' && fenetre.partage && fenetre.partage.name !== fenetre.nom">Ce téléphone n’envoie pas les fichiers .json : il part sous le nom <strong>{{ fenetre.partage.name }}</strong>, même contenu, et « Reprendre » le lit pareil.</p>
+        <p v-else-if="fenetre.moyen === 'dossier'">Choisissez le dossier où l’enregistrer. Avec Google Drive pour ordinateur, votre Drive y figure comme un disque (« Google Drive » ou « Mon Drive »).</p>
+        <p v-else>Ici, le fichier va dans vos téléchargements. Déposez-le ensuite dans votre Drive : glissez-le dans <a href="https://drive.google.com" target="_blank" rel="noopener noreferrer">drive.google.com</a>, ou, sur téléphone, appli Drive › « + » › Importer.</p>
+        <p class="dim" role="status" v-if="fenetre.etat">{{ fenetre.etat }}</p>
+        <div class="rangee" style="justify-content:flex-end">
+          <button class="btn" type="button" @click="fenetre = null">Annuler</button>
+          <button class="btn" type="button" v-if="fenetre.moyen !== 'telechargement'" @click="telechargerDans">Télécharger</button>
+          <button class="btn primaire" type="button" :disabled="fenetre.occupe" @click="envoyerDans">{{ fenetre.moyen === 'partage' ? 'Envoyer…' : fenetre.moyen === 'dossier' ? 'Choisir le dossier…' : 'Télécharger' }}</button>
+        </div>
+        <p class="dim">Pour la reprendre : Réglages › Sauvegarde › « {{ lectureSeule ? 'Reprendre ma progression' : 'Reprendre une sauvegarde' }} », puis le fichier dans votre Drive.</p>
       </template>
 
       <template v-else-if="fenetre.type === 'tableur'">
@@ -2029,7 +2077,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           <button class="btn petit icone lien" type="button" @click="lectureMuet" :aria-label="d.reglages.volume ? 'Couper le son' : 'Remettre le son'" :aria-pressed="d.reglages.volume ? 'false' : 'true'"><template v-if="d.reglages.volume"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M12 6a4 4 0 010 6M14 4a7 7 0 010 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></template><template v-else><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M12 7l4 4M16 7l-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></template></button>
           <input type="range" min="0" max="1" step="0.1" v-model.number="d.reglages.volume" @change="reglageLecture" aria-label="Volume" :aria-valuetext="Math.round(d.reglages.volume * 100) + ' %'">
         </span>
-        <select v-model.number="d.reglages.vitesse" @change="reglageLecture" aria-label="Vitesse de lecture"><option :value="0.75">Lente</option><option :value="0.9">Posée</option><option :value="1">Normale</option><option :value="1.15">Rapide</option></select>
+        <choix-liste nom="Vitesse de lecture" v-model="d.reglages.vitesse" :options="VITESSES" @change="reglageLecture"></choix-liste>
       </div>
     </div>
   </div>
@@ -2049,7 +2097,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
    réponses d'IA, prompts. Exposé sur window pour les tests (CR.*).
    ============================================================================ */
 var CR = window.CR = {};
-CR.VERSION = '0.12';
+CR.VERSION = '0.15';
 CR.SCHEMA = 1;
 CR.CLE = 'cr:donnees';
 var JOUR = 86400000, MINUTE = 60000;
@@ -2608,6 +2656,10 @@ CR.cartesFavoris = function (donnees, maintenant) {
 /* ---------- Apparence et voix (0.5) ---------- */
 CR.TAILLES = [0.9, 1, 1.1, 1.25, 1.4];
 CR.VITESSES = [0.75, 0.9, 1, 1.15];
+// 0.14 : les vitesses de lecture et leur nom, pour les menus « Vitesse ».
+CR.CHOIX_VITESSES = [{ v: 0.75, t: 'Lente' }, { v: 0.9, t: 'Posée' }, { v: 1, t: 'Normale' }, { v: 1.15, t: 'Rapide' }];
+// 0.14 : un menu à choix de l'application (bouton « combobox »), que les raccourcis clavier ignorent comme un menu déroulant (select).
+CR.estMenu = function (el) { return !!(el && el.getAttribute && el.getAttribute('role') === 'combobox'); };
 CR.voixDisponible = function () { return typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined'; };
 CR.voixFr = function () {
   if (!CR.voixDisponible()) return [];
@@ -2659,6 +2711,8 @@ CR.IA = [
   { nom: 'Copilot', url: 'https://copilot.microsoft.com/' }, { nom: 'Perplexity', url: 'https://www.perplexity.ai/' },
   { nom: 'Duck.ai', url: 'https://duck.ai/' }, { nom: 'DeepSeek', url: 'https://chat.deepseek.com' }
 ];
+// 0.13 : le nom court de chaque public, sur sa pastille dans « Créer » (le prompt garde la phrase complète).
+CR.PUBLICS_COURTS = { college: 'Collège', lycee: 'Lycée', superieur: 'Études supérieures', adulte: 'Adulte curieux', expert: 'Professionnel' };
 CR.NIVEAUX_PUBLIC = { college: 'un élève de collège (11-15 ans)', lycee: 'un élève de lycée (15-18 ans)', superieur: 'un étudiant du supérieur', adulte: 'un adulte curieux, sans connaissance préalable', expert: 'un professionnel qui connaît déjà le domaine' };
 CR.promptGenerateur = function (o) {
   var sujet = String(o.sujet || '').trim() || '[SUJET]';
@@ -3158,10 +3212,33 @@ CR.GLOSSAIRE = [
   ['Visite guidée', 'Des bulles posées sur l’écran, une à une, qui en montrent les repères. Rien n’est bloqué : « Passer », Échap ou un changement d’écran l’arrêtent.', 'Menu › Visite guidée'],
   ['Hors ligne', 'L’application fonctionne sans connexion, depuis un fichier de l’appareil ; seules les IA et la recherche d’images en ligne demandent internet.', 'Réglages › Sauvegarde › Hors ligne']
 ];
+/* 0.15 : « Enregistrer dans… » (Google Drive ou ailleurs, sans compte ni synchronisation) : comment déposer ce
+   fichier ici. 'partage' : téléphone ou tablette qui sait partager ce fichier (son menu propose Drive) ;
+   'dossier' : ordinateur qui laisse choisir le dossier (Chrome, Edge ; celui de Google Drive pour ordinateur
+   en est un) ; sinon 'telechargement' (le fichier se dépose ensuite dans drive.google.com). */
+CR.moyenEnregistrer = function (fichier) {
+  var tactile = false;
+  try { tactile = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch { tactile = false; }
+  if (tactile && CR.fichierAPartager(fichier)) return 'partage';
+  if (typeof window.showSaveFilePicker === 'function') return 'dossier';
+  return 'telechargement';
+};
+/* Le fichier à confier au menu de partage, ou null. Chrome (Android compris) n'envoie que certains types :
+   ni .json ni .zip, mais du texte .txt. Une sauvegarde .json refusée part donc en .txt (type text/plain,
+   exactement : Chrome compare le type tel quel), même contenu, et « Reprendre » la lit pareil. */
+CR.fichierAPartager = function (fichier) {
+  function partageable(f) { try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] })); } catch { return false; } }
+  if (!fichier) return null;
+  if (partageable(fichier)) return fichier;
+  if (!/\.json$/i.test(fichier.name || '')) return null;
+  var texte = new window.File([fichier], fichier.name.replace(/\.json$/i, '.txt'), { type: 'text/plain' });
+  return partageable(texte) ? texte : null;
+};
 CR.FAQ = [
   ['Par où commencer ?', 'Sur l’accueil, « Votre prochaine étape » dit toujours quoi faire maintenant, et « Premiers pas » liste l’essentiel. Menu › Visite guidée montre les repères de l’écran ; Menu › Tout découvrir présente chaque fonction en une phrase, avec un bouton pour l’essayer.'],
   ['Où sont mes données ?', 'Dans ce navigateur, sur cet appareil : rien n’est envoyé nulle part. Un autre navigateur, un autre appareil, ou l’application ouverte depuis un site ont chacun leurs propres données ; on passe de l’un à l’autre avec une sauvegarde.'],
   ['Comment passer à un autre appareil ?', 'Réglages › Sauvegarde › « Enregistrer une sauvegarde », puis, sur l’autre appareil, « Reprendre une sauvegarde ». « Remplacer » reprend tout à l’identique ; « Ajouter » garde aussi ce qui s’y trouvait déjà.'],
+  ['Puis-je garder mes sauvegardes dans Google Drive ?', 'Oui, sans compte à relier : Réglages › Sauvegarde › « Enregistrer dans… ». Sur téléphone, choisissez Drive dans le menu de partage (sur Android, le fichier y part en .txt, qui se reprend pareil) ; sur ordinateur, le dossier Google Drive (avec Google Drive pour ordinateur), ou glissez le fichier téléchargé dans drive.google.com. Pour reprendre : « Reprendre une sauvegarde », puis le fichier dans Drive. Rien ne se synchronise tout seul : enregistrez de temps en temps.'],
   ['J’ai supprimé quelque chose par erreur.', 'Juste après, le bouton « Annuler » du message le rétablit. Plus tard : Réglages › Sauvegarde › Instantanés, puis « Restaurer » sur l’instantané pris avant la suppression.'],
   ['Pourquoi une carte revient-elle si vite, ou si tard ?', 'Chaque réponse règle la date suivante : « Raté » la fait revenir dans dix minutes, « Facile » l’éloigne beaucoup. Notez-vous honnêtement : c’est ce qui rend les révisions efficaces.'],
   ['Faut-il réviser tous les jours ?', 'Quelques minutes presque chaque jour valent mieux qu’une longue séance de temps en temps. Un rappel dans votre agenda aide à tenir le rythme (Réviser › Rappels dans votre agenda).'],
@@ -4529,6 +4606,7 @@ CR.FAQ_ELEVE = [
   ['Par où commencer ?', 'Sur l’accueil, « Votre prochaine étape » dit toujours quoi faire maintenant, et « Premiers pas » liste l’essentiel. Menu › Visite guidée montre les repères de l’écran ; Menu › Tout découvrir présente chaque fonction en une phrase, avec un bouton pour l’essayer.'],
   ['Où est gardée ma progression ?', 'Dans ce navigateur, sur cet appareil : rien n’est envoyé nulle part. Un autre navigateur ou un autre appareil repart de zéro, sauf si vous y reprenez votre progression.'],
   ['Comment continuer sur un autre appareil ?', '« Enregistrer ma progression » (Réglages › Sauvegarde) crée un petit fichier. Sur l’autre appareil, ouvrez ce même fichier de révision, puis « Reprendre ma progression » : pour chaque carte, la révision la plus récente est gardée.'],
+  ['Puis-je garder ma progression dans Google Drive ?', 'Oui : Réglages › Sauvegarde › « Enregistrer dans… ». Sur téléphone, choisissez Drive dans le menu de partage (sur Android, le fichier y part en .txt, qui se reprend pareil) ; sur ordinateur, le dossier Google Drive, ou glissez le fichier dans drive.google.com. Pour la reprendre : « Reprendre ma progression », puis le fichier dans Drive.'],
   ['On m’a envoyé une version corrigée du fichier.', 'Ouvrez-la dans le même navigateur : votre progression est reprise, concept par concept. Un concept ajouté est à découvrir ; un concept retiré disparaît avec ses cartes. Si elle n’apparaît pas, reprenez votre dernière sauvegarde de progression.'],
   ['J’ai repéré une erreur dans le contenu.', 'Signalez-la à la personne qui vous a envoyé le fichier : le contenu ne se corrige pas ici. Vos propres mots, eux, restent modifiables : votre explication et vos ancres pour retenir les mots clés.'],
   ['J’ai effacé ma progression par erreur.', 'Juste après, le bouton « Annuler » du message la rétablit. Plus tard : Réglages › Sauvegarde › Instantanés, puis « Restaurer » sur l’instantané pris juste avant.']
@@ -4659,6 +4737,7 @@ CR.FONCTIONS = [
   ] },
   { id: 'proteger', titre: 'Protéger votre travail', resume: 'Tout reste sur cet appareil : rien n’est envoyé nulle part.', fonctions: [
     { id: 'sauvegarde', titre: 'La sauvegarde', texte: 'Un fichier qui contient tout (sujets, progression, réglages) : à garder à l’abri, et pour passer à un autre appareil.', ou: 'Réglages › Sauvegarde', bouton: 'Y aller', pour: 'enseignant' },
+    { id: 'drive', titre: 'Dans Google Drive ou ailleurs', texte: 'Envoyez la sauvegarde où vous voulez : Google Drive par le menu de partage du téléphone, ou un dossier de l’ordinateur. Aucun compte à relier.', ou: 'Réglages › Sauvegarde › Enregistrer dans…', bouton: 'Enregistrer' },
     { id: 'ma-progression', titre: 'Enregistrer ma progression', texte: 'Un petit fichier avec votre progression : à garder à l’abri, et pour continuer sur un autre appareil avec ce même fichier de révision.', ou: 'Réglages › Sauvegarde', bouton: 'Y aller', pour: 'eleve' },
     { id: 'instantanes', titre: 'Les instantanés automatiques', texte: 'Une copie prise chaque jour et avant chaque opération risquée : une erreur se rattrape, même des jours plus tard.', ou: 'Réglages › Sauvegarde › Instantanés', bouton: 'Voir', astuce: true },
     { id: 'hors-ligne', titre: 'Sans connexion', texte: 'L’application tient dans un seul fichier et fonctionne hors ligne ; téléchargez-la pour l’emporter ou la confier.', ou: 'Réglages › Sauvegarde › Hors ligne', bouton: 'Voir', astuce: true },
@@ -4777,7 +4856,7 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
     data: function () {
       var d = lu.donnees || CR.normaliser(null);
       return {
-        d: d, version: CR.VERSION, ETAPES: ETAPES, TYPES: CR.TYPES, NIVEAUX: CR.NIVEAUX, IA: CR.IA, PUBLICS: CR.NIVEAUX_PUBLIC,
+        d: d, version: CR.VERSION, ETAPES: ETAPES, TYPES: CR.TYPES, NIVEAUX: CR.NIVEAUX, IA: CR.IA, PUBLICS: CR.NIVEAUX_PUBLIC, PUBLICS_COURTS: CR.PUBLICS_COURTS,
         route: { ecran: 'accueil', sujetId: null, conceptId: null },
         maintenant: Date.now(),
         pret: false, stockageDispo: stockageDispo, erreurLecture: lu.ok ? null : lu.erreur, erreurEcriture: null, erreurs: erreursAvantDemarrage.slice(),
@@ -4793,7 +4872,7 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         importTexte: '', importAnalyse: null, importCible: 'nouveau', importTitre: '',
         recherche: '', motVise: null, bulle: null,
         // 0.5
-        TRIS: CR.TRIS, TRIS_CONCEPTS: CR.TRIS_CONCEPTS, TAILLES: CR.TAILLES, filtre: 'tous',
+        TRIS: CR.TRIS, TRIS_CONCEPTS: CR.TRIS_CONCEPTS, VITESSES: CR.CHOIX_VITESSES, TAILLES: CR.TAILLES, filtre: 'tous',
         lecture: null, hautLecteur: 0,
         menu: null, rq: '', rqLimite: 100, enLigne: navigator.onLine !== false, voixDispo: CR.voixDisponible(), voix: [],
         impr: { explications: true, mots: true, questions: true, reponses: false, images: true }, iaNouvelle: { nom: '', url: '' },
@@ -4888,6 +4967,20 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         return l;
       },
       nbFavoris: function () { return CR.cartesFavoris(this.d, this.maintenant).length; },
+      // 0.14 : les choix des menus (composant choix-liste), en { v: valeur, t: texte, g: groupe }.
+      choixFeuilles: function () { return this.importFeuilles.map(function (f, i) { return { v: i, t: f.nom + ' (' + CR.nb(Math.max(0, f.rangs.length - 1), 'ligne') + ')' }; }); },
+      choixCible: function () { return [{ v: 'nouveau', t: 'Un nouveau sujet' }].concat(this.d.sujets.map(function (s) { return { v: s.id, t: s.titre }; })); },
+      choixVoix: function () { return [{ v: '', t: 'Voix française par défaut' }].concat(this.voix.map(function (v) { return { v: v.nom, t: v.nom + ' (' + v.lang + ')' }; })); },
+      choixRecherche: function () { var R = CR.RECHERCHE_IMAGES; return Object.keys(R).map(function (k) { return { v: k, t: R[k].nom }; }); },
+      choixSeries: function () { return this.seriesPlan.map(function (k) { return { v: k, t: CR.SERIES[k].titre }; }); },
+      choixPortee: function () {
+        var l = [{ v: 'tous', t: 'Tous les sujets' }];
+        if (this.nbFavoris) l.push({ v: 'favoris', t: '★ Les favoris' });
+        if (this.d.sujets.length > 1) this.d.sujets.forEach(function (s) { l.push({ v: 'sujet:' + s.id, t: s.titre, g: 'Un sujet' }); });
+        this.plansEnCours.forEach(function (x) { l.push({ v: 'plan:' + x.p.id, t: x.p.nom, g: 'Un plan' }); });
+        return l;
+      },
+      choixConceptsSchemas: function () { return [{ v: '', t: 'Aucun : ne pas l’ajouter' }].concat(this.conceptsFenetreSchemas().map(function (c) { return { v: c.id, t: c.titre }; })); },
       resultats: function () { return CR.rechercher(this.d, this.rq); },
       voisins: function () {
         var s = this.sujet, c = this.concept; if (!s || !c) return { prec: null, suiv: null, rang: 0 };
@@ -5188,6 +5281,7 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
           case 'tableur': if (this.d.sujets.length) this.ouvrirTableur(null); else sansSujet(); break;
           case 'partielle': this.ouvrirChoixSauvegarde(null); break;
           case 'sauvegarde': case 'ma-progression': this.allerReglage('sauvegarde'); break;
+          case 'drive': this.exporter({ format: 'json', ids: null, dans: true }); break;   // 0.15
           case 'instantanes': this.allerReglage('sauvegarde', 'reg-instantanes'); break;
           case 'hors-ligne': this.allerReglage('sauvegarde', 'reg-internet'); break;
           case 'diagnostic': this.allerReglage('assistance', 'reg-diagnostic'); break;
@@ -5604,13 +5698,12 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
           self.message('Fichier élève « ' + nom + ' » enregistré (' + self.tailleTexte(blob.size) + '). Il s’ouvre d’un double clic, sans connexion.' + note);
         }).catch(function (e) { f.occupe = false; self.message('Le fichier élève n’a pas pu être créé : ' + (e && e.message || e) + '.'); });
       },
-      exporterProgression: function () {
+      exporterProgression: function (o) {
         var t = new Date(), e = CR.ELEVE;
-        this.d.reglages.derniereSauvegarde = t.toISOString(); this.enregistrerMaintenant();
+        if (!o || !o.dans) { this.d.reglages.derniereSauvegarde = t.toISOString(); this.enregistrerMaintenant(); }
         var enveloppe = { application: 'Comprendre & Retenir', version: CR.VERSION, exporteLe: t.toISOString(), progression: { fichier: e.fichier, titre: e.titre }, donnees: this.d };
         var nom = CR.nomFichier('Progression - ' + e.titre).slice(0, 80) + ' ' + CR.jour(t.getTime()) + '.json';
-        this.telecharger(nom, JSON.stringify(enveloppe, null, 1), 'application/json');
-        this.message('Progression enregistrée dans « ' + nom + ' ». Pour la reprendre sur un autre appareil : ouvrez-y ce fichier de révision, puis Réglages › Sauvegarde › « Reprendre ma progression ».');
+        this.livrer(o, nom, JSON.stringify(enveloppe, null, 1), 'application/json', 'Progression enregistrée dans « ' + nom + ' ». Pour la reprendre sur un autre appareil : ouvrez-y ce fichier de révision, puis Réglages › Sauvegarde › « Reprendre ma progression ».', true);
         return Promise.resolve();
       },
       refuserEleve: function () { this.message('Ce fichier de révision ne se modifie pas : son contenu est figé. Vos propres mots, eux, restent modifiables (votre explication, vos ancres).'); },
@@ -5858,6 +5951,54 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         if (j.appris) l.push(this.nb(j.appris, 'concept appris', 'concepts appris'));
         return t.charAt(0).toUpperCase() + t.slice(1) + ' : ' + (l.length ? l.join(' · ') : 'aucune activité') + '.';
       },
+      /* 0.15 : un fichier de sauvegarde prêt. Sans « dans » : téléchargé, comme avant. Avec « Enregistrer dans… » :
+         une fenêtre le propose, et son bouton (un nouveau toucher : le partage et le choix du dossier en exigent
+         un) ouvre le menu de partage du téléphone, où figure Drive, ou le choix du dossier sur ordinateur.
+         Rien ne se synchronise, aucun compte n'est relié : c'est un fichier, déposé où la personne le choisit.
+         Au partage part CR.fichierAPartager(fichier) : le fichier lui-même, ou sa copie .txt là où le .json est refusé. */
+      livrer: function (o, nom, contenu, type, texte, marquer) {
+        if (!o || !o.dans) { this.telecharger(nom, contenu, type); this.message(texte); return; }
+        var blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type: type });
+        var fichier = new window.File([blob], nom, { type: blob.type || type });
+        var moyen = CR.moyenEnregistrer(fichier);
+        this.fenetre = { type: 'enregistrer-dans', nom: nom, fichier: fichier, partage: moyen === 'partage' ? CR.fichierAPartager(fichier) : null, texte: texte, marquer: !!marquer, moyen: moyen, etat: '', occupe: false };
+        this.$nextTick(function () { var b = document.querySelector('.fenetre .btn.primaire'); if (b) b.focus(); });
+      },
+      envoyerDans: function () {
+        var f = this.fenetre, self = this; if (!f || f.type !== 'enregistrer-dans' || f.occupe) return Promise.resolve();
+        if (f.moyen === 'telechargement') { this.telechargerDans(); return Promise.resolve(); }
+        f.occupe = true; f.etat = '';
+        var envoi;
+        try {
+          if (f.moyen === 'partage') envoi = navigator.share({ files: [f.partage || f.fichier], title: f.nom });
+          else {
+            var ext = (/\.([a-z0-9]+)$/i.exec(f.nom) || [])[1] || 'json', accepte = {};
+            accepte[f.fichier.type || 'application/octet-stream'] = ['.' + ext];
+            envoi = window.showSaveFilePicker({ suggestedName: f.nom, types: [{ description: 'Sauvegarde de Comprendre & Retenir', accept: accepte }] })
+              .then(function (h) { return h.createWritable(); })
+              .then(function (w) { return w.write(f.fichier).then(function () { return w.close(); }); });
+          }
+        } catch (e) { envoi = Promise.reject(e); }
+        return Promise.resolve(envoi).then(function () {
+          self.finirDans(f, f.moyen === 'partage' ? 'Sauvegarde « ' + (f.partage || f.fichier).name + ' » envoyée : vérifiez dans Drive (ou l’appli choisie) qu’elle y est bien.'
+            : 'Sauvegarde « ' + f.nom + ' » enregistrée dans le dossier choisi.');
+        }, function (e) {
+          f.occupe = false;
+          f.etat = e && e.name === 'AbortError' ? 'Annulé : rien n’a été enregistré. Réessayez, ou téléchargez le fichier.'
+            : 'L’envoi n’a pas abouti' + (e && e.message ? ' (' + e.message + ')' : '') + '. Téléchargez plutôt le fichier, puis déposez-le dans votre Drive.';
+        });
+      },
+      telechargerDans: function () {
+        var f = this.fenetre; if (!f || f.type !== 'enregistrer-dans') return;
+        this.telecharger(f.nom, f.fichier);
+        this.finirDans(f, f.texte + ' Déposez-la ensuite dans votre Drive : glissez-la dans drive.google.com, ou, sur téléphone, appli Drive › « + » › Importer.');
+      },
+      // La date de la dernière sauvegarde n'est notée qu'une fois le fichier vraiment parti (pas pour une sauvegarde partielle).
+      finirDans: function (f, texte) {
+        if (f.marquer) { this.d.reglages.derniereSauvegarde = new Date().toISOString(); this.enregistrerMaintenant(); }
+        if (this.fenetre === f) this.fenetre = null;
+        this.message(texte);
+      },
       telecharger: function (nom, contenu, type) {
         var url = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type: type || 'application/octet-stream' }));
         var a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -5943,12 +6084,12 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
       },
       choixTous: function (v) { var c = this.fenetre.choix; Object.keys(c).forEach(function (k) { c[k] = v; }); },
       nbChoisis: function () { var c = this.fenetre && this.fenetre.choix || {}; return Object.keys(c).filter(function (k) { return c[k]; }).length; },
-      exporterChoix: function () {
+      exporterChoix: function (dans) {
         var f = this.fenetre; if (!f || f.type !== 'sauvegarde-choix') return;
         var ids = this.d.sujets.map(function (s) { return s.id; }).filter(function (k) { return f.choix[k]; });
         if (!ids.length && this.d.sujets.length) { this.message('Cochez au moins un sujet.'); return; }
         this.fenetre = null;
-        this.exporter({ format: f.format === 'zip' ? 'zip' : 'json', ids: ids.length < this.d.sujets.length ? ids : null });
+        this.exporter({ format: f.format === 'zip' ? 'zip' : 'json', ids: ids.length < this.d.sujets.length ? ids : null, dans: dans === true });
       },
       /* Instantanés automatiques */
       prendreInstantane: function (raison) {
@@ -6525,7 +6666,7 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         // 0.9 : Échap ferme le menu ouvert et rend la main à son bouton.
         if (e.key === 'Escape' && this.menu) { var bm = document.querySelector('.menu > [aria-expanded="true"]'); this.fermerMenus(); if (bm) bm.focus(); return; }
         // 0.5 : raccourcis hors des champs de saisie — « / » recherche, « ? » aide, flèches entre concepts.
-        var cibleG = e.target && e.target.tagName, saisie = cibleG === 'TEXTAREA' || cibleG === 'INPUT' || cibleG === 'SELECT' || !!(e.target && e.target.isContentEditable);
+        var cibleG = e.target && e.target.tagName, saisie = cibleG === 'TEXTAREA' || cibleG === 'INPUT' || cibleG === 'SELECT' || !!(e.target && e.target.isContentEditable) || CR.estMenu(e.target);   // 0.14 : un menu à choix aussi
         if (!this.fenetre && !saisie && !e.ctrlKey && !e.metaKey && !e.altKey) {
           if (e.key === '/' && this.route.ecran !== 'recherche') { e.preventDefault(); this.aller('#/recherche'); return; }
           if (e.key === '?') { e.preventDefault(); this.fenetre = { type: 'raccourcis' }; this.focusFenetre(); return; }
@@ -6537,7 +6678,7 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         }
         if (this.route.ecran !== 'revision' || !this.rev || this.fenetre) return;
         var cible = e.target && e.target.tagName;
-        if (cible === 'TEXTAREA' || cible === 'INPUT' || cible === 'SELECT') return;
+        if (cible === 'TEXTAREA' || cible === 'INPUT' || cible === 'SELECT' || CR.estMenu(e.target)) return;
         // Entrée ou Espace sur un bouton atteint au clavier : c'est ce bouton qui agit (leçon de la 10.0).
         if ((e.key === ' ' || e.key === 'Enter') && cible === 'BUTTON' && e.target.id !== 'btn-reveler') return;
         if (!this.rev.revele && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.reveler(); return; }
@@ -6579,11 +6720,11 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
         // choix… » (0.6) : { format: 'json' | 'zip', ids: sujets choisis, ou null pour tous }.
         // 0.7 : illustrations, documents joints et fond d'écran partent avec la sauvegarde : dans le .json,
         // ou tels quels dans le dossier medias/ de l'archive .zip (une sauvegarde partielle laisse le fond).
-        if (CR.ELEVE) return this.exporterProgression();   // 0.8 : la progression de l'élève, sans fichiers joints
+        if (CR.ELEVE) return this.exporterProgression(options && options.dans ? options : null);   // 0.8 : la progression de l'élève, sans fichiers joints
         var o = options && options.format ? options : { format: 'json', ids: null }, self = this, t = new Date();
         if (o.format === 'zip' && !window.JSZip) { this.message('Les archives .zip ne sont pas disponibles ici : enregistrez la sauvegarde en .json.'); return Promise.resolve(); }
         var partielle = !!(o.ids && o.ids.length < this.d.sujets.length);
-        if (!partielle) this.d.reglages.derniereSauvegarde = t.toISOString();
+        if (!partielle && !o.dans) this.d.reglages.derniereSauvegarde = t.toISOString();   // 0.15 : « Enregistrer dans… » la note une fois le fichier parti
         var enveloppe = { application: 'Comprendre & Retenir', version: CR.VERSION, exporteLe: t.toISOString() };
         if (partielle) enveloppe.partielle = true;
         enveloppe.donnees = partielle ? CR.extraire(this.d, o.ids) : this.d;
@@ -6609,15 +6750,14 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
             if (ids.length) zip.file('medias.json', JSON.stringify(index, null, 1));
             zip.file('LISEZMOI.txt', CR.lisezmoi(t.getTime(), ids.length > 0));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }).then(function (b) {
-              self.telecharger(base + '.zip', b); self.message('Sauvegarde « ' + base + '.zip »' + quoi + ' enregistrée' + avec + '.' + note);
+              self.livrer(o, base + '.zip', b, 'application/zip', 'Sauvegarde « ' + base + '.zip »' + quoi + ' enregistrée' + avec + '.' + note, !partielle);
             }, function () { self.message('L’archive n’a pas pu être créée : enregistrez la sauvegarde en .json.'); });
           }
           if (ids.length) {
             enveloppe.medias = {};
             ids.forEach(function (id) { var m = medias[id]; enveloppe.medias[id] = { type: m.type, nom: m.nom, taille: m.taille, donnees: m.donnees }; });
           }
-          self.telecharger(base + '.json', JSON.stringify(enveloppe, null, 1), 'application/json');
-          self.message('Sauvegarde « ' + base + '.json »' + quoi + ' enregistrée' + avec + '.' + note);
+          self.livrer(o, base + '.json', JSON.stringify(enveloppe, null, 1), 'application/json', 'Sauvegarde « ' + base + '.json »' + quoi + ' enregistrée' + avec + '.' + note, !partielle);
         });
       },
       lireSauvegarde: function (ev) {
@@ -6757,6 +6897,177 @@ CR.astuceDuJour = function (o, decalage, maintenant) {
       ' @focus="$root.montrerBulle($event, m.mot, \'focus\')" @blur="$root.quitterTerme()"' +
       ' @click.stop="$root.toucherTerme($event, m.mot)">{{ m.t }}</button>' +
       '<strong v-else-if="m.gras">{{ m.t }}</strong><template v-else>{{ m.t }}</template></template></span></span>'
+  });
+  /* 0.14 : un menu à choix aux couleurs de l'application, à la place du menu déroulant (select) que le
+     téléphone ouvre dans sa propre liste, souvent blanche (remarque de Fred, 26-27/11/2026). Modèle ARIA
+     « combobox sans saisie » : un bouton montre le choix ; sa liste s'ouvre juste dessous (au-dessus
+     faute de place), dans la page, jamais hors de l'écran. Un toucher ouvre, un toucher choisit ; un
+     toucher ailleurs referme. Clavier : flèches, Début, Fin, Page, Entrée, Espace, Échap (referme la
+     liste, pas la fenêtre), Tab, et les premières lettres d'un choix (accents ignorés).
+     options : [{ v: valeur, t: texte, g: groupe }] ou { valeur: texte } ; la valeur est rendue telle
+     quelle (nombre ou texte). etiquette : l'id du libellé visible (un toucher dessus ouvre aussi) ;
+     nom : le nom du menu, quand rien ne l'écrit à l'écran. La liste reste dans la page, cachée, comme les
+     lignes d'un menu déroulant. */
+  var nChoixListe = 0;
+  var OPTION_CHOIX = '<div v-for="c in gr.choix" :key="c.i" role="option" class="choix-option" :id="idListe + \'-\' + c.i" :data-valeur="String(c.x.v)"' +
+    ' :aria-selected="c.i === choisi ? \'true\' : \'false\'" :class="{ actif: c.i === actif }" @click="choisir(c.i)" @mousemove="actif = c.i">' +
+    '<svg v-if="c.i === choisi" class="choix-coche" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<span v-else class="choix-coche"></span><span>{{ c.x.t }}</span></div>';
+  app.component('choix-liste', {
+    props: { modelValue: { default: null }, options: { type: [Array, Object], default: function () { return []; } },
+      id: { type: String, default: '' }, etiquette: { type: String, default: '' }, nom: { type: String, default: '' } },
+    emits: ['update:modelValue', 'change'],
+    data: function () { nChoixListe++; return { ouvert: false, actif: -1, haut: false, place: null, uid: 'choix-' + nChoixListe, frappe: '', frappeA: 0 }; },
+    computed: {
+      liste: function () {
+        var o = this.options;
+        return Array.isArray(o) ? o : Object.keys(o || {}).map(function (k) { return { v: k, t: o[k] }; });
+      },
+      idBouton: function () { return this.id || this.uid; },
+      idListe: function () { return this.idBouton + '-liste'; },
+      // Comme un menu déroulant (select) : « 1 » et 1 désignent le même choix.
+      choisi: function () { var v = this.modelValue; return this.liste.findIndex(function (x) { return x.v === v || (v !== null && v !== undefined && String(x.v) === String(v)); }); },
+      // Les choix rangés par groupe, dans l'ordre ; les choix sans groupe n'ont pas de titre.
+      groupes: function () {
+        var gs = [];
+        this.liste.forEach(function (x, i) {
+          var g = x.g || '', d = gs[gs.length - 1];
+          if (!d || d.nom !== g) gs.push(d = { nom: g, choix: [] });
+          d.choix.push({ x: x, i: i });
+        });
+        return gs;
+      }
+    },
+    mounted: function () {
+      var e = this.etiquette && document.getElementById(this.etiquette);
+      // Le libellé agit comme le bouton ; appuyer dessus ne lui retire pas la main (sinon la liste se fermerait, puis se rouvrirait).
+      if (e) { this.libelle = e; e.addEventListener('mousedown', this.garderMain); e.addEventListener('click', this.depuisLibelle); }
+    },
+    beforeUnmount: function () {
+      document.removeEventListener('pointerdown', this.dehors, true);
+      if (this.libelle) { this.libelle.removeEventListener('mousedown', this.garderMain); this.libelle.removeEventListener('click', this.depuisLibelle); }
+    },
+    watch: {
+      // Des choix qui changent liste ouverte (voix chargées, sujet supprimé) : le choix actif reste dans la liste.
+      liste: function (l) { if (this.actif >= l.length) this.actif = l.length - 1; if (this.ouvert && !l.length) this.fermer(false); }
+    },
+    methods: {
+      basculer: function () { if (this.ouvert) this.fermer(false); else this.ouvrir(this.choisi); },
+      garderMain: function (e) { e.preventDefault(); },
+      depuisLibelle: function () { var b = this.$refs.bouton; if (b) { b.focus(); this.basculer(); } },
+      ouvrir: function (i) {
+        if (!this.liste.length) return;
+        this.ouvert = true; this.haut = false; this.place = null;
+        this.actif = i >= 0 && i < this.liste.length ? i : 0;
+        document.addEventListener('pointerdown', this.dehors, true);
+        var self = this; this.$nextTick(function () { self.placer(); });
+      },
+      fermer: function (rendre) {
+        if (!this.ouvert) return;
+        this.ouvert = false; this.actif = -1; this.frappe = '';
+        document.removeEventListener('pointerdown', this.dehors, true);
+        if (rendre && this.$refs.bouton) this.$refs.bouton.focus();
+      },
+      choisir: function (i) {
+        var x = this.liste[i], change = !!x && i !== this.choisi;
+        this.fermer(true);
+        if (!change) return;
+        this.$emit('update:modelValue', x.v); this.$emit('change');
+      },
+      // Un toucher hors du menu (et de son libellé) le referme.
+      dehors: function (e) { if (!this.$el.contains(e.target) && !(this.libelle && this.libelle.contains(e.target))) this.fermer(false); },
+      sortie: function (e) { if (this.ouvert && !(e.relatedTarget && this.$el.contains(e.relatedTarget))) this.fermer(false); },
+      allerA: function (i) { this.actif = Math.max(0, Math.min(this.liste.length - 1, i)); var self = this; this.$nextTick(function () { self.montrerActif(); }); },
+      montrerActif: function () {
+        var l = this.$refs.liste, o = l && document.getElementById(this.idListe + '-' + this.actif); if (!o) return;
+        if (o.offsetTop < l.scrollTop) l.scrollTop = o.offsetTop - 4;
+        else if (o.offsetTop + o.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = o.offsetTop + o.offsetHeight - l.clientHeight + 4;
+      },
+      /* La liste dans l'écran (ou dans la fenêtre qui défile) : dessous, ou dessus s'il y a plus de place ;
+         plus courte (elle défile) si rien ne suffit ; décalée vers la gauche plutôt que de dépasser à
+         droite. Mesures en pixels de l'écran, converties en pixels de la page (texte agrandi : zoom). */
+      placer: function () {
+        var l = this.$refs.liste, b = this.$refs.bouton; if (!l || !b) return;
+        var rb = b.getBoundingClientRect(), rl = l.getBoundingClientRect(), z = l.offsetWidth ? rl.width / l.offsetWidth : 1;
+        var c = { haut: 0, bas: window.innerHeight, gauche: 0, droite: document.documentElement.clientWidth, fixe: false };
+        // Le cadre : la zone qui défile autour du menu (une fenêtre, qui coupe ce qui la dépasse), sinon l'écran.
+        for (var a = this.$el.parentElement; a && a !== document.body; a = a.parentElement) {
+          var st = window.getComputedStyle(a);
+          if (st.position === 'fixed') { c.fixe = true; break; }
+          if (/auto|scroll|hidden/.test(st.overflowY)) {
+            var ra = a.getBoundingClientRect();
+            c.haut = Math.max(0, ra.top); c.bas = Math.min(c.bas, ra.bottom); c.gauche = Math.max(0, ra.left); c.droite = Math.min(c.droite, ra.right); break;
+          }
+        }
+        // La largeur d'abord (une liste trop large passe à la ligne, donc grandit), la hauteur ensuite.
+        var gauche = c.gauche + 8, droite = c.droite - 8, w = Math.min(rl.width, droite - gauche), place = {};
+        if (rl.width > droite - gauche) place.maxWidth = (droite - gauche) / z + 'px';
+        if (rb.left + w > droite) place.left = (Math.max(gauche, droite - w) - rb.left) / z + 'px';
+        this.place = place;
+        var self = this; this.$nextTick(function () { self.placerHauteur(c, z); });
+      },
+      placerHauteur: function (c, z) {
+        var l = this.$refs.liste, b = this.$refs.bouton; if (!l || !b || !this.ouvert) return;
+        var rb = b.getBoundingClientRect(), voulu = l.getBoundingClientRect().height, place = Object.assign({}, this.place);
+        // Hors d'une fenêtre (qui les recouvre), ni sous l'en-tête collé en haut, ni sous la barre de lecture.
+        var haut = c.haut, bas = c.bas, entete = document.querySelector('header.barre'), lecteur = document.querySelector('.lecteur');
+        if (!this.$el.closest('.fenetre, .lecteur')) {
+          if (entete) haut = Math.max(haut, entete.getBoundingClientRect().bottom);
+          if (lecteur && lecteur.offsetHeight) bas = Math.min(bas, lecteur.getBoundingClientRect().top);
+        }
+        var dessous = bas - rb.bottom - 8, dessus = rb.top - haut - 8;
+        this.haut = voulu > dessous && dessus > dessous;
+        var dispo = this.haut ? dessus : dessous;
+        if (voulu > dispo) place.maxHeight = Math.max(dispo, Math.min(voulu, 150 * z)) / z + 'px';
+        place.scrollMarginTop = (haut - c.haut + 8) / z + 'px'; place.scrollMarginBottom = (c.bas - bas + 8) / z + 'px';
+        this.place = place;
+        var self = this;
+        this.$nextTick(function () {
+          self.montrerActif();
+          // Une liste qui dépasse encore (place trop courte) : la page, ou la fenêtre, défile juste assez.
+          var l2 = self.$refs.liste; if (l2 && l2.scrollIntoView && !c.fixe) l2.scrollIntoView({ block: 'nearest' });
+        });
+      },
+      // Les premières lettres d'un choix y mènent ; la même lettre répétée passe au suivant qui commence par elle.
+      chercher: function (k) {
+        var t = Date.now(); this.frappe = (t - this.frappeA < 800 ? this.frappe : '') + k; this.frappeA = t;
+        var q = CR.sansAccents(this.frappe), n = this.liste.length, depart = this.ouvert ? this.actif : this.choisi;
+        var meme = q.split('').every(function (c) { return c === q.charAt(0); }), cherche = meme ? q.charAt(0) : q;
+        var debut = depart < 0 ? 0 : depart + (meme ? 1 : 0);
+        for (var j = 0; j < n; j++) {
+          var i = (debut + j) % n;
+          if (CR.sansAccents(this.liste[i].t).replace(/^[^0-9a-z]+/, '').indexOf(cherche) === 0) return i;
+        }
+        return -1;
+      },
+      touche: function (e) {
+        var k = e.key, n = this.liste.length, stop = function () { e.preventDefault(); e.stopPropagation(); };
+        var lettre = k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (k !== ' ' || (!!this.frappe && Date.now() - this.frappeA < 800));
+        if (k === 'Tab') { this.fermer(false); return; }
+        if (lettre) { e.stopPropagation(); var j = this.chercher(k); if (j >= 0) { e.preventDefault(); if (this.ouvert) this.allerA(j); else this.ouvrir(j); } return; }
+        if (!this.ouvert) {
+          if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { stop(); this.ouvrir(this.choisi); }
+          else if (k === 'Home' || k === 'End') { stop(); this.ouvrir(k === 'Home' ? 0 : n - 1); }
+          return;
+        }
+        if (k === 'Escape') { stop(); this.fermer(true); return; }
+        if (k === 'Enter' || k === ' ' || (e.altKey && k === 'ArrowUp')) { stop(); this.choisir(this.actif); return; }
+        var pas = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[k];
+        if (pas) { stop(); this.allerA(this.actif + pas); return; }
+        if (k === 'Home' || k === 'End') { stop(); this.allerA(k === 'Home' ? 0 : n - 1); }
+      }
+    },
+    template: '<span class="choix-liste" :class="{ ouvert: ouvert }">' +
+      '<button type="button" ref="bouton" class="choix-bouton" :id="idBouton" role="combobox" aria-haspopup="listbox" :aria-expanded="ouvert ? \'true\' : \'false\'"' +
+      ' :aria-controls="idListe" :aria-activedescendant="ouvert && actif >= 0 ? idListe + \'-\' + actif : null"' +
+      ' :aria-labelledby="etiquette || null" :aria-label="etiquette ? null : (nom || null)" @click="basculer" @keydown="touche" @keyup.space.prevent @blur="sortie">' +
+      '<span class="choix-texte" :class="{ vide: choisi < 0 }">{{ choisi >= 0 ? liste[choisi].t : \'Choisir…\' }}</span>' +
+      '<svg class="choix-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '<div v-show="ouvert" ref="liste" class="choix-options" :class="{ haut: haut }" :style="place" :id="idListe" role="listbox"' +
+      ' :aria-labelledby="etiquette || null" :aria-label="etiquette ? null : (nom || null)" @mousedown.prevent>' +
+      '<template v-for="(gr, j) in groupes" :key="j">' +
+      '<div v-if="gr.nom" role="group" class="choix-groupe" :aria-label="gr.nom"><div class="choix-titre" aria-hidden="true">{{ gr.nom }}</div>' + OPTION_CHOIX + '</div>' +
+      '<template v-else>' + OPTION_CHOIX + '</template></template></div></span>'
   });
   app.config.errorHandler = function (err, vm) { if (vm && vm.$root && vm.$root.noterErreur) vm.$root.noterErreur(err); else console.error(err); };
   // 0.8 : dans un fichier élève, ce qui crée ou modifie le contenu ne s'exécute pas, même appelé autrement
